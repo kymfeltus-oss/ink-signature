@@ -1,0 +1,270 @@
+:root {
+  --line: #d5d8de;
+  --accent: #12307a;
+  font: 15px/1.4 system-ui, sans-serif;
+  color: #1d2129;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+body { display: flex; background: #e6e8ec; }
+
+#stage {
+  flex: 1;
+  overflow: auto;
+  /* Constant scrollbar space, so fitting the page can't toggle it on and off. */
+  scrollbar-gutter: stable;
+  padding: var(--toolbar-space, 92px) 32px 32px;
+}
+
+#empty { margin: 25vh auto 0; max-width: 26em; text-align: center; font-size: 18px; color: #555c69; }
+
+#sheet {
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 4px #0003;
+}
+#sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+#ink, #pad, #photo {
+  touch-action: none; /* dragging draws; it never scrolls or zooms the browser */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+#ink {
+  mix-blend-mode: multiply; /* printed lines show through the ink */
+}
+
+#toolbar {
+  position: fixed;
+  z-index: 1;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px #0002;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.group { display: flex; align-items: center; gap: 6px; }
+
+button, .button, select {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:enabled, .button:hover { background: #f1f3f6; }
+button:disabled, select:disabled { opacity: 0.45; cursor: default; }
+#prev, #next { padding: 0; font-size: 22px; }
+
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.primary:hover:enabled { background: #0c2359; }
+
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+:focus-visible, .button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input[name$='color'] {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 50%;
+  border: 5px solid #fff;
+  background: var(--swatch);
+  cursor: pointer;
+}
+input[name$='color']:checked { box-shadow: 0 0 0 2px var(--swatch); }
+input[value='#141619'] { --swatch: #141619; }
+input[value='#0c357a'] { --swatch: #0c357a; }
+input[value='#c01818'] { --swatch: #c01818; }
+
+#size { width: 110px; height: 44px; accent-color: var(--accent); }
+
+#message {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 18px;
+  background: #7d1313;
+  color: #fff;
+  border-radius: 8px;
+}
+#message.info { background: #1d2129; }
+
+/* ---------- Typed signatures ---------- */
+
+dialog {
+  max-height: calc(100dvh - 24px);
+  width: min(640px, calc(100vw - 24px));
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  box-shadow: 0 16px 48px #0004;
+}
+dialog::backdrop { background: #1d212966; }
+dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+dialog h2 { margin: 0; font-size: 20px; }
+
+.field { display: block; margin-bottom: 16px; }
+.field input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 17px;
+  border: 1px solid #8a92a0;
+  border-radius: 8px;
+}
+
+#signature-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+#signature-styles label, .tabs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#signature-styles label:has(:checked), .tabs label:has(:checked) { border-color: var(--accent); background: #eef2fb; }
+#signature-styles input, .tabs input { accent-color: var(--accent); }
+
+.preview { position: relative; margin: 16px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.preview canvas { display: block; width: 100%; }
+.preview p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #555c69; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions .group { margin-right: auto; }
+
+#saved-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 320px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0003;
+}
+#saved-menu p { margin: 12px; color: #555c69; }
+.saved-row { display: flex; gap: 6px; align-items: center; }
+.saved-row + .saved-row { margin-top: 6px; }
+.saved-row button { padding: 0; font-size: 20px; }
+.saved-row .saved-use { flex: 1; min-width: 0; }
+.saved-row canvas { display: block; width: 100%; }
+
+#placement {
+  position: absolute;
+  outline: 0;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+/* The frame and handles sit outside, so even a checkbox-sized mark can be grabbed. */
+#placement::before { content: ''; position: absolute; inset: -14px; border: 1.5px dashed var(--accent); }
+#placement:focus-visible::before { border-style: solid; }
+#placement [data-corner] { position: absolute; width: 32px; height: 32px; display: grid; place-items: center; }
+#placement [data-corner]::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+}
+#placement [data-corner='nw'] { left: -29px; top: -29px; cursor: nwse-resize; }
+#placement [data-corner='ne'] { right: -29px; top: -29px; cursor: nesw-resize; }
+#placement [data-corner='sw'] { left: -29px; bottom: -29px; cursor: nesw-resize; }
+#placement [data-corner='se'] { right: -29px; bottom: -29px; cursor: nwse-resize; }
+#placement .actions {
+  position: absolute;
+  top: calc(100% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+}
+#placement.near-bottom .actions { top: auto; bottom: calc(100% + 34px); }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+#photo { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 8px; }
+#photo-tools p { margin: 12px 0 8px; }
+#photo-error { margin: 8px 0 0; color: #7d1313; }
+.cleanup { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.cleanup input { flex: 1; height: 44px; accent-color: var(--accent); }
+
+#account-dialog { width: min(440px, calc(100vw - 24px)); }
+#account-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fbecec; color: #7d1313; }
+#account-note.info { background: #eef2fb; color: inherit; }
+#account-info p { margin: 0 0 16px; overflow-wrap: anywhere; }
+#account-submit { width: 100%; }
+.link { width: 100%; margin-top: 8px; border-color: transparent; color: var(--accent); }
+#buy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+#buy button { gap: 8px; min-height: 56px; }
+.quiet, .field small { color: #555c69; }
+.saved-move { width: 100%; margin-top: 8px; white-space: normal; }
+
+#pad-dialog { width: min(960px, calc(100vw - 24px)); }
+#pad {
+  display: block;
+  width: 100%;
+  height: min(46dvh, 420px);
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  /* a line to sign on */
+  background: linear-gradient(#8a92a0, #8a92a0) center 72% / 88% 1px no-repeat #fff;
+}
+#pad-dialog .actions { justify-content: flex-end; }
+
+/* On a phone the toolbar is one row that scrolls sideways. */
+@media (max-width: 700px) {
+  #toolbar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: calc(100vw - 24px); }
+  #toolbar > * { flex-shrink: 0; }
+  #stage { padding-left: 16px; padding-right: 16px; }
+  dialog { padding: 16px; }
+}
+
+/* The main buttons stay in view when a dialog has to scroll. */
+dialog > .actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: #fff; }
+@media (max-width: 700px) {
+  dialog > .actions { bottom: -16px; margin: 0 -16px -16px; padding: 12px 16px 16px; }
+}
