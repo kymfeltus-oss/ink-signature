@@ -5,6 +5,7 @@ import { drawStroke, NIBS } from './ink.js';
 import { buildSignedPdf } from './export.js';
 import { createPlacement } from './placement.js';
 import { openPdf } from './pdf.js';
+import { setUpLook } from './look.js';
 import { createPen } from './pen.js';
 import { setUpSignatures } from './signature.js';
 import { setUpSignPad } from './signPad.js';
@@ -206,12 +207,31 @@ const getInk = () => ({
   color: document.querySelector('input[name="color"]:checked').value,
   size: Number($('size').value),
   nib: $('nib').value,
+  look: look.get(),
 });
 const canPlace = () => Boolean(viewport);
 
 $('nib').append(...Object.entries(NIBS).map(([id, { label }]) => new Option(label, id, id === 'gel', id === 'gel')));
 
 const site = setUpSite({ hasDocument: () => Boolean(pdf) });
+
+const setNib = (nib) => ($('nib').value = nib);
+const setSize = (size) => ($('size').value = size);
+
+const look = setUpLook({
+  getInk,
+  setNib,
+  setSize,
+  onChange: () => {
+    if (placement.isActive()) placement.update();
+    signatures.repaint();
+    signPad.repaint();
+  },
+  canApply: () => currentInk().strokes.length > 0 && !document.querySelector('#signature-dialog[open]'),
+  // Traced shapes have no pen line to change.
+  onApply: (ink) => setStrokes(currentInk().strokes.map(({ shapes, ...stroke }) => (stroke.outline ? stroke : { ...stroke, ...ink }))),
+});
+$('look-open').addEventListener('click', () => look.open(placement.signature()));
 
 const placement = createPlacement({
   sheet,
@@ -237,7 +257,9 @@ const signPad = setUpSignPad({ getInk, canPlace, onUse: useSignature, showMessag
 const signatures = setUpSignatures({
   getInk,
   setColor: (color) => (document.querySelector(`input[name="color"][value="${color}"]`).checked = true),
-  setNib: (nib) => ($('nib').value = nib),
+  setNib,
+  setSize,
+  look,
   onUse: useSignature,
   draw: signPad.open,
   canPlace,

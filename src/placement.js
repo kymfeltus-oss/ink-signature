@@ -145,5 +145,5 @@ export function createPlacement({ sheet, stage, getViewport, getInk, onChange, o
   document.getElementById('placement-place').addEventListener('click', place);
   document.getElementById('placement-cancel').addEventListener('click', cancel);
 
-  return { start, update, strokes, place, cancel, isActive: () => Boolean(item) };
+  return { start, update, strokes, place, cancel, signature: () => item?.signature ?? null, isActive: () => Boolean(item) };
 }

@@ -249,6 +249,27 @@ dialog h2 { margin: 0; font-size: 20px; }
 .quiet, .field small { color: var(--quiet); }
 .saved-move { width: 100%; margin-top: 8px; white-space: normal; }
 
+.presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.presets [aria-pressed='true'] { border-color: var(--accent); background: #edf2ff; }
+.slider { display: grid; grid-template-columns: 7.5em 5em 1fr 5em; align-items: center; gap: 8px; }
+.slider small { color: var(--quiet); }
+.slider small:first-of-type { text-align: right; }
+.slider input { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); }
+.slider select { grid-column: 2 / -1; }
+#look-dialog .preview { margin-top: 0; }
+#look-dialog .actions { justify-content: flex-end; }
+
+.tips { margin: 0 0 16px; padding-left: 1.4em; }
+.tips li + li { margin-top: 10px; }
+.tips li::marker { color: var(--accent); font-weight: 700; }
+#tips-dialog { width: min(520px, calc(100vw - 24px)); }
+#tips-dialog .actions { position: static; margin: 0; padding: 0; }
+#tips-dialog .actions button { flex: 1; }
+#tips-set { margin: 8px 0 0; text-align: center; }
+.pad-tip { margin: -8px 0 12px; }
+dialog .actions .tips-open { margin-right: auto; }
+#draw-tab { display: flex; gap: 8px; }
+
 #pad-dialog { width: min(960px, calc(100vw - 24px)); }
 #pad {
   display: block;
@@ -271,10 +292,25 @@ dialog h2 { margin: 0; font-size: 20px; }
   .tabs { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
   .tabs label { gap: 5px; padding: 4px 5px; font-size: 13px; line-height: 1.2; }
   .tabs input { margin: 0; }
+  .slider { grid-template-columns: auto 1fr auto; gap: 0 8px; }
+  .slider span { grid-column: 1 / -1; margin-top: 4px; }
+  .slider input { height: 32px; }
+  .slider select { grid-column: 1 / -1; }
+  .presets { grid-template-columns: 1fr 1fr; }
 }
 
 /* The main buttons stay in view when a dialog has to scroll. */
 dialog > .actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 24px; background: #fff; }
 @media (max-width: 700px) {
   dialog > .actions { bottom: -16px; margin: 0 -16px -16px; padding: 12px 16px 16px; }
+}
+
+/* On a phone held sideways, the signing area gets all the room there is. */
+@media (max-height: 480px) {
+  #pad-dialog { width: calc(100vw - 24px); max-width: none; padding: 8px 16px; overflow: hidden; }
+  #pad-dialog header { margin-bottom: 6px; }
+  #pad-dialog .actions { position: static; margin: 0; padding: 0; }
+  .pad-tip { display: none; }
+  /* The window's height less its margins, title and buttons. */
+  #pad { height: calc(100dvh - 146px); margin-bottom: 8px; }
 }

@@ -17,11 +17,12 @@ export const LINE_SCALE = 0.6;
 const $ = (id) => document.getElementById(id);
 
 /**
- * getInk() returns { color, size, nib }; setColor and setNib change the toolbar.
+ * getInk() returns { color, size, nib, look }; setColor, setNib and setSize change the
+ * toolbar. look is the ink look dialog.
  * onUse(signature) starts placing one on the page. canPlace() tells whether a PDF
  * is open, draw(onDone) opens the Zoom Pad, and showMessage(text) reports problems.
  */
-export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlace, showMessage }) {
+export function setUpSignatures({ getInk, setColor, setNib, setSize, look, onUse, draw, canPlace, showMessage }) {
   const dialog = $('signature-dialog');
   const nameInput = $('signature-name');
   let tab = 'type';
@@ -97,6 +98,7 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlac
     setColor(event.target.value);
     showSignature();
   });
+  $('signature-look').addEventListener('click', () => look.open(signature));
   $('signature-tabs').addEventListener('change', (event) => switchTab(event.target.value));
 
   function switchTab(next) {
@@ -284,7 +286,7 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlac
   });
   $('signature-save').addEventListener('click', async () => {
     const name = { type: nameInput.value.trim(), draw: 'Drawn signature', photo: 'Uploaded signature' }[tab];
-    const entry = { ...signature, id: crypto.randomUUID(), name, nib: getInk().nib };
+    const entry = { ...signature, id: crypto.randomUUID(), name, nib: getInk().nib, size: getInk().size, look: look.get() };
     for (const part of ['strokes', 'outline']) {
       entry[part] &&= entry[part].map((points) => points.map((p) => p.map((n) => Math.round(n * 100) / 100)));
     }
@@ -375,12 +377,16 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlac
       const use = Object.assign(document.createElement('button'), { className: 'saved-use' });
       use.setAttribute('aria-label', `Place saved signature: ${entry.name}`);
       const picture = Object.assign(document.createElement('canvas'), { width: 440, height: 120 });
-      paint(picture, entry, { ...getInk(), nib: entry.nib ?? 'gel' });
+      paint(picture, entry, { ...getInk(), ...inkOf(entry) });
       use.append(picture);
       use.addEventListener('click', () => {
         $('saved-menu').hidePopover();
         if (canPlace()) {
-          setNib(entry.nib ?? 'gel'); // the nib it was saved with
+          // The pen it was saved with, so it comes out the same every time.
+          const { nib, size, look: savedLook } = inkOf(entry);
+          setNib(nib);
+          if (size) setSize(size);
+          if (savedLook) look.set(savedLook);
           onUse(entry);
         } else showMessage('Upload a PDF first, then place your signature.');
       });
@@ -422,6 +428,8 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlac
   });
 
   return {
+    /** Shows the open dialog's signature again after the ink changed. */
+    repaint: () => dialog.open && showSignature(),
     /** Opens the dialog on 'type', 'draw' or 'photo'. */
     open(next) {
       if (tab !== next) switchTab(next);
@@ -430,8 +438,11 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlac
   };
 }
 
+/** The ink a signature was saved with; older ones only have a nib. */
+const inkOf = ({ nib = 'gel', size, look }) => ({ nib, ...(size && { size }), ...(look && { look }) });
+
 /** Draws a signature centered on a canvas, in the real ink. */
-function paint(canvas, signature, ink) {
+export function paint(canvas, signature, ink) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!signature) return;
@@ -449,7 +460,7 @@ function paint(canvas, signature, ink) {
 }
 
 /** Turns a signature into strokes for ink.js, at a position and scale on the page. */
-export function toInkStrokes(signature, { color, size, nib }, x = 0, y = 0, scale = 1) {
+export function toInkStrokes(signature, { color, size, nib, look }, x = 0, y = 0, scale = 1) {
   if (signature.outline) {
     return [{ outline: signature.outline.map((loop) => loop.map((p) => [p[0] * scale + x, p[1] * scale + y])), color }];
   }
@@ -457,6 +468,7 @@ export function toInkStrokes(signature, { color, size, nib }, x = 0, y = 0, scal
     points,
     color,
     nib,
+    look,
     // The line thins a little as the signature shrinks, to stay readable.
     size: size * LINE_SCALE * Math.sqrt(scale),
     simulate: signature.simulate?.[i] ?? false, // generated strokes bring their own pressure

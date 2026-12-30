@@ -16,10 +16,12 @@ export function setUpSignPad({ getInk, canPlace, onUse, showMessage }) {
   let onDone = onUse;
   let framePending = false;
 
+  const padInk = () => ({ ...getInk(), size: getInk().size * LINE_SCALE });
+
   const pen = createPen({
     canvas,
     getWidth: () => PAD_WIDTH,
-    getInk: () => ({ ...getInk(), size: getInk().size * LINE_SCALE }),
+    getInk: padInk,
     onChange: drawSoon,
     onStroke: (stroke) => change([...strokes, stroke]),
   });
@@ -70,5 +72,11 @@ export function setUpSignPad({ getInk, canPlace, onUse, showMessage }) {
     onDone(signatureFromStrokes(strokes));
   });
 
-  return { open };
+  return {
+    open,
+    /** Shows what's been signed so far in the current ink. */
+    repaint() {
+      if (dialog.open) change(strokes.map(({ shapes, ...stroke }) => ({ ...stroke, ...padInk() })));
+    },
+  };
 }

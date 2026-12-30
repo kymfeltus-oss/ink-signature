@@ -134,7 +134,19 @@
               </details>
               <details name="help">
                 <summary>Can I change the ink?</summary>
-                <p>Yes. Pick black, blue or red ink, a ballpoint, gel or fountain pen, and a size.</p>
+                <p>Yes. Pick black, blue or red ink, a ballpoint, gel or fountain pen, and a size. Press <b>Ink look</b> to set how wet, varied, soaked-in and dark the ink is, or start from a ready-made look.</p>
+              </details>
+              <details name="help">
+                <summary>How do I get the best wet ink look?</summary>
+                <p>Sign with your finger or a stylus in the Zoom Pad, at your normal speed. Then open <b>Ink look</b>, press <b>Tips</b> and choose <b>Use the recommended pen</b>. It sets a gel pen, line size 2.5 and fresh, wet ink.</p>
+              </details>
+              <details name="help">
+                <summary>Which line size looks most real?</summary>
+                <p>Sizes 2 to 3, which print about as wide as a real gel pen. Size 1 can look too thin on paper, and large sizes look like a marker.</p>
+              </details>
+              <details name="help">
+                <summary>Should I sign with my finger, a stylus or a mouse?</summary>
+                <p>A stylus or your finger on a phone or tablet looks most natural. A mouse works, but lines often come out shaky. If you only have a mouse, try typing your name or uploading your signature.</p>
               </details>
               <details name="help">
                 <summary>How do I fix a mistake?</summary>
@@ -292,6 +304,8 @@
             <input id="size" type="range" min="1" max="12" step="0.5" value="3" />
           </label>
 
+          <button id="look-open">Ink look</button>
+
           <div class="group">
             <button id="signature-open">Add signature</button>
             <button id="pad-open">Draw in Zoom Pad</button>
@@ -367,6 +381,7 @@
 
       <div id="draw-tab" hidden>
         <button id="signature-draw">Open the Zoom Pad</button>
+        <button class="tips-open">Tips</button>
       </div>
 
       <div id="photo-tab" hidden>
@@ -397,10 +412,78 @@
           <input type="radio" name="signature-color" value="#141619" aria-label="Black" title="Black" />
           <input type="radio" name="signature-color" value="#0c357a" aria-label="Blue" title="Blue" />
         </div>
+        <button id="signature-look">Ink look</button>
         <button id="signature-again">Regenerate</button>
         <button id="signature-save">Save Signature</button>
         <button id="signature-use" class="primary">Use Once</button>
       </div>
+    </dialog>
+
+    <dialog id="look-dialog" aria-labelledby="look-title">
+      <header>
+        <h2 id="look-title">Ink look</h2>
+        <button id="look-close" aria-label="Close">×</button>
+      </header>
+      <div class="preview"><canvas id="look-preview" width="1180" height="360" aria-label="Preview of the ink"></canvas></div>
+      <div id="look-presets" class="presets" role="group" aria-label="Ready-made looks"></div>
+      <label class="slider">
+        <span>Pen</span>
+        <select id="look-nib"></select>
+      </label>
+      <label class="slider">
+        <span>Line size <output id="look-size-number"></output></span>
+        <small>Fine</small>
+        <input id="look-size" type="range" min="1" max="12" step="0.5" />
+        <small>Marker</small>
+      </label>
+      <label class="slider">
+        <span>Wetness</span>
+        <small>Even</small>
+        <input id="look-wet" type="range" min="0" max="1" step="0.05" />
+        <small>Pooled</small>
+      </label>
+      <label class="slider">
+        <span>Thick and thin</span>
+        <small>Steady</small>
+        <input id="look-vary" type="range" min="0" max="1" step="0.05" />
+        <small>Expressive</small>
+      </label>
+      <label class="slider">
+        <span>Paper bleed</span>
+        <small>Clean edge</small>
+        <input id="look-bleed" type="range" min="0" max="1" step="0.05" />
+        <small>Soaks in</small>
+      </label>
+      <label class="slider">
+        <span>Ink strength</span>
+        <small>Light</small>
+        <input id="look-dark" type="range" min="0" max="1" step="0.05" />
+        <small>Dark</small>
+      </label>
+      <div class="actions">
+        <button id="look-tips" class="tips-open">Tips</button>
+        <button id="look-apply">Apply to ink on this page</button>
+        <button id="look-done" class="primary">Done</button>
+      </div>
+    </dialog>
+
+    <dialog id="tips-dialog" aria-labelledby="tips-title">
+      <header>
+        <h2 id="tips-title">Get the best wet ink look</h2>
+        <button id="tips-close" aria-label="Close">×</button>
+      </header>
+      <ol class="tips">
+        <li><strong>Use your finger or a stylus.</strong> On a phone or tablet it looks more natural than a mouse. A stylus that senses pressure also makes the line thick and thin.</li>
+        <li><strong>Sign big in the Zoom Pad.</strong> Turn your phone sideways for more room. Your signature shrinks to normal size on the page.</li>
+        <li><strong>Sign at your normal speed.</strong> Don’t trace slowly. Changes in speed make the light and dark in wet ink.</li>
+        <li><strong>Keep the line size between 2 and 3.</strong> That prints like a real gel pen. Size 1 can look too thin, and large sizes look like a marker.</li>
+        <li><strong>Choose Fresh and wet</strong> with a gel or fountain pen.</li>
+        <li><strong>Sign a few times</strong> and save the one that looks most like you.</li>
+      </ol>
+      <div class="actions">
+        <button id="tips-recommended" class="primary">Use the recommended pen</button>
+      </div>
+      <p id="tips-set" class="quiet" role="status">Gel Rollerball, line size 2.5, Fresh and wet.</p>
     </dialog>
 
     <dialog id="pad-dialog" aria-labelledby="pad-title">
@@ -408,8 +491,10 @@
         <h2 id="pad-title">Sign here</h2>
         <button id="pad-close" aria-label="Close">×</button>
       </header>
+      <p class="quiet pad-tip">Sign big, at your normal speed. A finger or stylus looks more natural than a mouse.</p>
       <canvas id="pad" aria-label="Zoomed signing area"></canvas>
       <div class="actions">
+        <button class="tips-open">Tips</button>
         <button id="pad-undo">Undo</button>
         <button id="pad-clear">Clear</button>
         <button id="pad-done" class="primary">Done</button>

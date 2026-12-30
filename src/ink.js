@@ -1,14 +1,14 @@
 import { getStrokeOutlinePoints } from 'perfect-freehand';
 
-// A stroke is { points: [x, y, pressure, time][], color, size, nib, simulate }, or
+// A stroke is { points: [x, y, pressure, time][], color, size, nib, look, simulate }, or
 // { outline: polygons, color } for a signature saved as traced shapes.
 // Coordinates and size are in page units (the page at 100%), so ink stays put
 // at any zoom and maps exactly onto the PDF.
 //
-// The screen and the PDF both draw the shapes built here, with the same opacity
-// and multiply blending, so the download matches what was signed.
+// The screen and the PDF both draw the layers built here, with the same opacity
+// and blending, so the download matches what was signed.
 
-export const INK_OPACITY = 0.92;
+const OUTLINE_OPACITY = 0.92; // for traced shapes, which have a single layer
 
 /**
  * width: line width relative to the chosen size
@@ -16,57 +16,171 @@ export const INK_OPACITY = 0.92;
  * endPool, cornerPool: extra pressure where the pen lands or lifts, and in sharp turns
  * calligraphy: how much heavier downstrokes are than upstrokes
  * rough: edge irregularity from paper fibers
+ * shade: how much lighter fast parts are than the places where ink pools
  * dry: small gaps where the ball skips over the paper
  */
 export const NIBS = {
-  ballpoint: { label: 'Ballpoint', width: 0.72, thinning: 0.3, endPool: 0.08, cornerPool: 0.06, calligraphy: 0, rough: 0.4, dry: true },
-  gel: { label: 'Gel Rollerball', width: 1, thinning: 0.6, endPool: 0.2, cornerPool: 0.22, calligraphy: 0, rough: 1, dry: false },
-  fountain: { label: 'Fountain Nib', width: 1.05, thinning: 0.84, endPool: 0.1, cornerPool: 0.08, calligraphy: 0.3, rough: 0.8, dry: false },
+  ballpoint: { label: 'Ballpoint', width: 0.72, thinning: 0.3, endPool: 0.08, cornerPool: 0.06, calligraphy: 0, rough: 0.4, shade: 0.45, dry: true },
+  gel: { label: 'Gel Rollerball', width: 1, thinning: 0.6, endPool: 0.2, cornerPool: 0.22, calligraphy: 0, rough: 1, shade: 0.75, dry: false },
+  fountain: { label: 'Fountain Nib', width: 1.05, thinning: 0.84, endPool: 0.1, cornerPool: 0.08, calligraphy: 0.3, rough: 0.8, shade: 1, dry: false },
 };
+
+/**
+ * How the ink behaves, each from 0 to 1; 0.5 is the nib's own character.
+ * wet: light and dark within the line, and dark edges
+ * vary: thick and thin
+ * bleed: ink creeping into the paper
+ * dark: overall strength
+ */
+export const LOOKS = {
+  natural: { label: 'Natural', wet: 0.5, vary: 0.5, bleed: 0.5, dark: 0.5 },
+  fresh: { label: 'Fresh and wet', wet: 0.95, vary: 0.65, bleed: 0.7, dark: 0.6 },
+  crisp: { label: 'Clean and crisp', wet: 0.25, vary: 0.4, bleed: 0.1, dark: 0.7 },
+  dry: { label: 'Dry pen', wet: 0.1, vary: 0.5, bleed: 0.4, dark: 0.3 },
+};
+
 const SLOW = 0.5; // page units per ms; ink starts to pool below about this speed
 
 /** Starts a stroke. It keeps this ink even if the toolbar changes later. */
-export const createStroke = ({ color, size, nib }) => ({ points: [], color, size, nib, simulate: true });
+export const createStroke = ({ color, size, nib, look }) => ({ points: [], color, size, nib, look, simulate: true });
 
 /** Fills a stroke in the context's current units. Pass cache for strokes that won't change. */
 export function drawStroke(ctx, stroke, { cache = false } = {}) {
-  const shapes = stroke.shapes ?? strokePaths(stroke).map((path) => new Path2D(path));
+  const shapes = stroke.shapes ?? strokeLayers(stroke).map((layer) => ({ ...layer, path: new Path2D(layer.path) }));
   if (cache) stroke.shapes = shapes;
   ctx.save();
-  ctx.globalCompositeOperation = 'multiply'; // ink over ink gets darker
-  ctx.globalAlpha = INK_OPACITY;
   ctx.fillStyle = stroke.color;
-  for (const shape of shapes) ctx.fill(shape);
+  for (const { path, opacity, blend } of shapes) {
+    ctx.globalCompositeOperation = blend;
+    ctx.globalAlpha = opacity;
+    ctx.fill(path);
+  }
   ctx.restore();
 }
 
 /**
- * SVG paths to fill, in order: the stroke itself, then (if it crosses itself) the
- * crossings, which get a second layer of ink. `toTarget` optionally maps each
- * [x, y] into another coordinate system (used for PDF export).
+ * The stroke as { path, opacity, blend } layers to fill in order; `path` is an SVG
+ * path. 'multiply' makes ink over ink darker. 'darken' only builds up to the ink's
+ * own color, for the light and dark within one coat. `toTarget` optionally maps
+ * each [x, y] into another coordinate system (used for PDF export).
  */
-export function strokePaths(stroke, toTarget = (p) => p) {
+export function strokeLayers(stroke, toTarget = (p) => p) {
   const straight = (polygons) => polygons.map((p) => straightPath(p.map(toTarget))).join(' ');
-  if (stroke.outline) return [straight(stroke.outline)];
+  if (stroke.outline) return [{ path: straight(stroke.outline), opacity: OUTLINE_OPACITY, blend: 'multiply' }];
 
-  const nib = NIBS[stroke.nib] ?? NIBS.gel;
+  const look = stroke.look ?? LOOKS.natural;
+  const nib = tune(NIBS[stroke.nib] ?? NIBS.gel, look);
   const size = stroke.size * nib.width;
-  const line = centerLine(stroke, size, nib);
-  const toPath = (polygon) => smoothPath(polygon.map(toTarget));
-  if (line.length < 2) return [toPath(blot(stroke.points[0], size, nib))];
+  const smooth = (polygon) => smoothPath(polygon.map(toTarget));
 
-  const outline = getStrokeOutlinePoints(line, {
-    size,
+  // Shading shows more in a wide line, where there is room for ink to move.
+  const shade = Math.min(1, nib.shade * between(0.25, 1, (size - 0.8) / 4));
+  const strength = look.dark < 0.5 ? 0.7 + 0.44 * look.dark : 0.86 + 0.12 * look.dark;
+  const base = strength * (1 - 0.5 * shade);
+  const rim = Math.min(size * 0.12, 0.55); // width of the dark edge
+  const layers = [];
+  const add = (path, opacity, blend = 'darken') => opacity > 0.004 && layers.push({ path, opacity, blend });
+
+  const line = centerLine(stroke, size, nib);
+  const tap = line.length < 2;
+  /** The stroke's outline, made wider or narrower by `grow` on each side. */
+  const shape = (grow) =>
+    tap ? spot(stroke.points[0], size * 0.6 + grow) : outlineOf(line, size, Math.max(0.1, size + grow * 2), nib);
+
+  // Ink that crept into the paper around the line.
+  const halo = look.bleed * (0.12 + size * 0.05);
+  for (const reach of [1, 0.5]) add(smooth(roughen(shape(halo * reach), size, nib, 1 + reach * 2)), 0.22 * look.bleed);
+
+  let body = smooth(roughen(shape(0), size, nib));
+  if (nib.dry && !tap) body += ` ${straight(drySkips(line, size, nib))}`;
+  add(body, base, 'multiply');
+
+  // Ink dries darkest along the edge: rings that fade inward.
+  for (const depth of [0.5, 1, 1.7]) {
+    const inner = roughen(shape(-rim * depth), size, nib).reverse(); // reversed, it cuts a hole
+    add(`${smooth(roughen(shape(0), size, nib))} ${smooth(inner)}`, 0.3 * shade);
+  }
+
+  if (!tap) {
+    // Pools: each layer covers a little less of the line than the one before.
+    const full = Math.min(0.985, strength + 0.05);
+    const pooled = Math.max(0, 1 - (1 - full) / (1 - base));
+    const opacity = 1 - (1 - pooled) ** (1 / POOL_LAYERS);
+    for (let n = 0; n < POOL_LAYERS; n++) {
+      const pools = findPools(line, (n + 0.7) / POOL_LAYERS, size, nib);
+      if (pools.length) add(pools.map((pool) => smooth(roughen(pool, size, nib))).join(' '), opacity);
+    }
+    // Where the stroke crosses itself there are two coats of ink. In a wide line
+    // the first is still wet, so they mostly run together.
+    const crossings = findCrossings(line, size, nib);
+    if (crossings.length) add(straight(crossings), strength * between(0.2, 1, 1.35 - size * 0.18), 'multiply');
+  }
+  return layers;
+}
+
+const POOL_LAYERS = 10; // enough that no single step can be seen
+const between = (low, high, n) => Math.max(low, Math.min(high, n));
+
+/** The nib as it behaves with these look settings. */
+function tune(nib, look) {
+  return {
+    ...nib,
+    thinning: Math.min(0.94, nib.thinning * look.vary * 2),
+    calligraphy: nib.calligraphy * look.vary * 2,
+    endPool: nib.endPool * (0.5 + look.wet),
+    cornerPool: nib.cornerPool * (0.5 + look.wet),
+    rough: nib.rough * (0.4 + look.bleed * 1.2),
+    shade: nib.shade * look.wet * 2,
+    dry: nib.dry ? look.wet < 0.8 : look.wet < 0.2,
+  };
+}
+
+function outlineOf(line, size, width, nib) {
+  return getStrokeOutlinePoints(line, {
+    size: width,
     thinning: nib.thinning,
     smoothing: Math.min(0.5, 0.9 / size), // a vertex about every page unit
     simulatePressure: false, // centerLine has already worked it out
     last: true,
   });
-  const paths = [toPath(roughen(outline, size, nib))];
-  if (nib.dry) paths[0] += ` ${straight(drySkips(line, size, nib))}`;
-  const crossings = findCrossings(line, size, nib);
-  if (crossings.length) paths.push(straight(crossings));
-  return paths;
+}
+
+/** Shapes over the stretches holding more ink than `level` (0 to 1), fading to a point at each end. */
+function findPools(line, level, size, nib) {
+  const pools = [];
+  const widthAt = (i) => {
+    const over = (line[i]?.wet ?? 0) - level;
+    return over > 0 ? radiusAt(line[i].pressure, size, nib) * Math.min(0.97, Math.sqrt(over / 0.22)) : 0;
+  };
+  const beside = ({ point, vector: [vx, vy] }, across, along) => [
+    point[0] - vy * across + vx * along,
+    point[1] + vx * across + vy * along,
+  ];
+  // A half circle, for a pool that reaches the end of the stroke.
+  const cap = (i, half, way) =>
+    [1, 2, 3, 4, 5].map((n) => beside(line[i], way * half * Math.cos((n * Math.PI) / 6), -way * half * Math.sin((n * Math.PI) / 6)));
+
+  for (let i = 0; i < line.length; i++) {
+    if (!widthAt(i)) continue;
+    const first = i;
+    while (widthAt(i + 1)) i++;
+    if (i - first < 3) continue;
+    const part = line.slice(first, i + 1);
+    pools.push([
+      ...part.map((s, n) => beside(s, widthAt(first + n), 0)),
+      ...(i === line.length - 1 ? cap(i, widthAt(i), 1) : []),
+      ...part.map((s, n) => beside(s, -widthAt(first + n), 0)).reverse(),
+      ...(first === 0 ? cap(0, widthAt(0), -1) : []),
+    ]);
+    // Where the pen doubles back, its round tip reaches past the turn.
+    part.forEach((s, n) => {
+      if (s.corner < 0.15 || n % 2) return;
+      const half = widthAt(first + n);
+      const angles = Array.from({ length: 12 }, (_, k) => (k / 6) * Math.PI);
+      pools.push(angles.map((angle) => beside(s, half * Math.cos(angle), -half * Math.sin(angle))));
+    });
+  }
+  return pools;
 }
 
 // ---------- Center line: smoothing, speed and pooling ----------
@@ -127,6 +241,7 @@ function centerLine({ points, simulate }, size, nib) {
   const total = line.at(-1).runningLength;
   const reach = Math.max(1, Math.round((size * 0.6) / step));
   const settle = (d) => Math.exp(-((d / (size * 0.8)) ** 2));
+  const [seedX, seedY] = line[0].point;
   const pressures = line.map((s, i) => {
     const slowness = 1 / (1 + (s.speed / SLOW) ** 2);
     // Pens report real pressure; for fingers and mice it comes from speed.
@@ -140,9 +255,21 @@ function centerLine({ points, simulate }, size, nib) {
     // Even a quick flick leaves a little ink at its ends.
     const ends = Math.max(settle(s.runningLength), settle(total - s.runningLength)) * (0.4 + 0.6 * slowness);
     const corner = sharpness(line[i - reach], s, line[i + reach]) * slowness;
+    // Ink also gathers unevenly along the line, in long, slow changes.
+    const along = s.runningLength / (size * 3 + 8);
+    const drift = (Math.sin(along * 2.1 + seedX) + Math.sin(along * 3.7 + seedY)) / 4;
+    s.corner = corner;
+    s.wet = 0.1 + 0.55 * slowness + 0.4 * drift + 0.4 * ends + 0.45 * corner;
     return base + Math.max(nib.endPool * ends, nib.cornerPool * corner);
   });
   line.forEach((s, i) => (s.pressure = pressures[i]));
+  // Ink flows, so its depth never changes abruptly.
+  const spread = reach * 2;
+  const wet = line.map((s, i) => {
+    const near = line.slice(Math.max(0, i - spread), i + spread + 1);
+    return near.reduce((sum, n) => sum + n.wet, 0) / near.length;
+  });
+  line.forEach((s, i) => (s.wet = wet[i]));
   return line;
 }
 
@@ -164,12 +291,11 @@ function sharpness(before, at, after) {
 }
 
 /** A tap leaves a round spot. */
-function blot([x, y], size, nib) {
-  const spot = Array.from({ length: 20 }, (_, i) => {
+function spot([x, y], radius) {
+  return Array.from({ length: 20 }, (_, i) => {
     const angle = (i / 20) * Math.PI * 2;
-    return [x + Math.cos(angle) * size * 0.6, y + Math.sin(angle) * size * 0.6];
+    return [x + Math.cos(angle) * Math.max(0.05, radius), y + Math.sin(angle) * Math.max(0.05, radius)];
   });
-  return roughen(spot, size, nib);
 }
 
 // ---------- Paper texture ----------
@@ -179,8 +305,8 @@ function blot([x, y], size, nib) {
  * fibers. The amount depends only on position, so the edge doesn't shimmer while
  * drawing and is identical in the PDF.
  */
-function roughen(outline, size, nib) {
-  const amount = Math.min(0.14, size * 0.045) * nib.rough;
+function roughen(outline, size, nib, times = 1) {
+  const amount = Math.min(0.14 + Math.max(0, size - 3) * 0.01, size * 0.045) * nib.rough * times;
   const noise = (a, b) => (Math.sin(a * 2.3 + Math.sin(b * 1.9) * 2) + Math.sin(b * 3.1 + a * 1.3)) / 2;
   return outline.map(([x, y]) => [x + amount * noise(x, y), y + amount * noise(y + 17, x + 5)]);
 }

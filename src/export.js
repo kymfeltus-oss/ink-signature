@@ -1,7 +1,7 @@
 import {
   BlendMode, concatTransformationMatrix, drawObject, PDFDocument, PDFName, popGraphicsState, pushGraphicsState, rgb,
 } from 'pdf-lib';
-import { drawStroke, INK_OPACITY, strokePaths } from './ink.js';
+import { drawStroke, strokeLayers } from './ink.js';
 
 const FLAT_DPI = 300;
 const MAX_FLAT_PIXELS = 24e6; // keeps very large pages within browser memory
@@ -51,14 +51,14 @@ function drawVectorInk(page, strokes, viewport) {
     return [px, -py];
   };
   for (const stroke of strokes) {
-    for (const path of strokePaths(stroke, toPdf)) {
+    for (const { path, opacity, blend } of strokeLayers(stroke, toPdf)) {
       page.drawSvgPath(path, {
         x: 0,
         y: 0,
         color: hexToRgb(stroke.color),
         borderWidth: 0,
-        opacity: INK_OPACITY,
-        blendMode: BlendMode.Multiply,
+        opacity,
+        blendMode: blend === 'multiply' ? BlendMode.Multiply : BlendMode.Darken,
       });
     }
   }
