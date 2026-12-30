@@ -3,80 +3,346 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" href="/src/assets/icon.png" />
+    <meta name="description" content="Sign PDFs with your handwritten signature. Create a signature or upload your original ink." />
     <title>Ink Signature</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="toolbar" role="toolbar" aria-label="Signing tools">
-      <label class="button">
-        Upload PDF
-        <input id="file" class="file" type="file" accept="application/pdf,.pdf" />
-      </label>
-
-      <div class="group">
-        <button id="prev" aria-label="Previous page" disabled>‹</button>
-        <select id="page" aria-label="Page" disabled><option>Page –</option></select>
-        <button id="next" aria-label="Next page" disabled>›</button>
-      </div>
-
-      <div class="group" role="radiogroup" aria-label="Ink color">
-        <input type="radio" name="color" value="#141619" aria-label="Black" title="Black" checked />
-        <input type="radio" name="color" value="#0c357a" aria-label="Blue" title="Blue" />
-        <input type="radio" name="color" value="#c01818" aria-label="Red" title="Red" />
-      </div>
-
-      <select id="nib" aria-label="Pen nib"></select>
-
-      <label class="group size">
-        Size
-        <input id="size" type="range" min="1" max="12" step="0.5" value="3" />
-      </label>
-
-      <div class="group">
-        <button id="signature-open">Add signature</button>
-        <button id="pad-open">Draw in Zoom Pad</button>
-        <button id="saved-open" popovertarget="saved-menu">Saved ▾</button>
-      </div>
-
-      <div class="group">
-        <button id="stamp-date" title="Add today's date in handwriting">Date</button>
-        <button id="stamp-check" aria-label="Check mark" title="Add a hand-drawn check mark">✓</button>
-      </div>
-
-      <div class="group">
-        <button id="undo" disabled>Undo</button>
-        <button id="clear" disabled>Clear page</button>
-      </div>
-
-      <div class="group">
-        <select id="export-mode" aria-label="Export type">
-          <option value="vector" title="Original text stays selectable and ink stays sharp">Crisp Vector PDF</option>
-          <option value="flat" title="Signed pages become one picture that can't be edited">Flattened PDF</option>
-        </select>
-        <button id="download" class="primary" disabled>Download signed PDF</button>
-      </div>
-
+    <header class="site-header">
+      <a class="logo" href="#home"><img src="/src/assets/logo.webp" width="900" height="207" alt="Ink Signature, powered by SecuraFin-AI" /></a>
+      <nav aria-label="Main">
+        <a href="#home">Home</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#help">Help</a>
+        <a class="needs-document" href="#document" hidden>Your document</a>
+      </nav>
       <button id="account-open">Sign in</button>
-    </div>
+    </header>
 
-    <main id="stage">
-      <p id="empty">Upload a PDF, then sign on the page with your finger, pen or mouse.</p>
-      <div id="sheet" hidden>
-        <canvas id="pdf"></canvas>
-        <canvas id="ink" aria-label="Signing area"></canvas>
-        <div id="placement" tabindex="0" role="group" aria-label="Signature position. Arrow keys move it, Enter places it, Escape cancels." hidden>
-          <span data-corner="nw"></span>
-          <span data-corner="ne"></span>
-          <span data-corner="sw"></span>
-          <span data-corner="se"></span>
-          <div class="actions">
-            <button id="placement-cancel">Cancel</button>
-            <button id="placement-place" class="primary">Place</button>
+    <main>
+      <section data-page="home" class="page home">
+        <p id="notice" role="status" hidden></p>
+        <p class="eyebrow">For documents requesting a wet signature</p>
+        <h1>Sign PDFs with your handwritten signature.</h1>
+        <p class="lead">Create a signature or upload your original ink. Save it for future PDFs.</p>
+        <div class="choices">
+          <div class="card">
+            <svg viewBox="0 0 250 145" aria-hidden="true">
+              <path d="M10 136c-4-28 42-68 52-54 9 13-29 46-16 49 12 2 28-32 38-26 7 5-12 20-3 24 8 3 16-11 26-10 9 1 5 9 17 9 8 0 14-2 22-4" />
+              <g transform="translate(150 122) rotate(35)">
+                <path class="fill" d="M-14-98h28v36h-28z" />
+                <path d="M0 0l-8-20-6-14v-90a14 14 0 0 1 28 0v90l-6 14zM-14-98h28M-14-62h28M-8-20h16" />
+              </g>
+            </svg>
+            <h2>Create a signature</h2>
+            <p>Draw by hand or type your name.</p>
+            <button id="home-create" class="primary">Create signature</button>
+          </div>
+          <div class="card">
+            <svg viewBox="0 0 250 145" aria-hidden="true">
+              <path class="tint" d="M106 137l38-33c4-3 7-3 11 0l9 8 18-17c3-3 6-3 9 0l25 22v14c0 4-2 6-6 6z" />
+              <rect x="32" y="18" width="184" height="119" rx="9" />
+              <circle cx="191" cy="40" r="11" />
+              <path d="M52 105c-4 9 11 3 20-13 11-20 29-47 34-43 8 6-32 40-23 43 8 2 21-25 27-20 6 4-8 15-1 17 7 1 10-11 17-9 6 2 1 7 11 6 11-1 21-5 42-9" />
+            </svg>
+            <h2>Upload original signature</h2>
+            <p>Upload a photo or PDF to recreate your ink.</p>
+            <button id="home-upload" class="outline">Upload signature</button>
           </div>
         </div>
-      </div>
+        <div class="ready">
+          <h2>Ready to sign a document?</h2>
+          <button id="home-pdf" class="primary">Upload PDF</button>
+        </div>
+        <p class="small">Digital signatures may not meet physical wet-ink requirements. Check with the recipient.</p>
+      </section>
+
+      <section data-page="pricing" data-title="Pricing" class="page pricing" hidden>
+        <h1>Simple pricing</h1>
+        <p class="lead">Pay only when you download. No subscription.</p>
+        <div class="plans">
+          <div class="card">
+            <h2>First PDF</h2>
+            <p class="price">Free</p>
+            <p>One download with a new account</p>
+            <button id="plan-free" class="primary">Create account</button>
+          </div>
+          <div class="card">
+            <h2>1 PDF</h2>
+            <p class="price">$1.99</p>
+            <p>One download credit</p>
+            <button class="primary" data-buy="single">Buy 1 credit</button>
+          </div>
+          <div class="card best">
+            <p class="badge">Best value</p>
+            <h2>5 PDFs</h2>
+            <p class="price">$5.99</p>
+            <p>Five download credits</p>
+            <button class="primary" data-buy="pack5">Buy 5 credits</button>
+          </div>
+        </div>
+        <p><strong>One credit downloads one PDF, regardless of pages or signatures.</strong></p>
+        <p>Opening, signing and previewing are free. <a href="#refunds">Refund Policy</a></p>
+      </section>
+
+      <section data-page="help" data-title="Help" class="page help" hidden>
+        <p class="eyebrow">Help</p>
+        <h1>How can we help?</h1>
+        <p class="lead">Find answers about signing and downloading PDFs.</p>
+        <div class="search">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="10"/><path d="M21.5 21.5L29 29"/></svg>
+          <input id="help-search" type="search" placeholder="Search help topics" aria-label="Search help topics" />
+        </div>
+        <div class="help-columns">
+          <div id="help-topics" class="card" role="group" aria-label="Help topics">
+            <button value="Getting started"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 4c4-2 8-2 12-2 0 4 0 8-2 12L15 23l-8-8zM8 14l-5 1-1 4 5-1M16 22l-1 5-4 1 1-5M5 23l-3 5 5-3"/><circle cx="19" cy="9" r="2"/></svg>Getting started</button>
+            <button value="Signing a PDF"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 28l2-8L22 4l6 6L12 26zM18 8l6 6"/></svg>Signing a PDF</button>
+            <button value="Saved signatures"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 22c4 0 6-13 10-13 3 0-3 12 0 12s4-7 6-7-1 6 2 6 3-3 10-3"/></svg>Saved signatures</button>
+            <button value="Downloads and credits"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="18" cy="8" rx="10" ry="5"/><path d="M8 8v6c0 3 4 5 10 5s10-2 10-5V8M8 14c-3 1-5 2-5 4v5c0 3 4 5 10 5s10-2 10-5v-4M3 19c0 3 4 5 9 5"/></svg>Downloads and credits</button>
+            <button value="Account and privacy"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="9" r="6"/><path d="M4 28v-3c0-5 4-7 12-7s12 2 12 7v3z"/></svg>Account and privacy</button>
+          </div>
+          <div class="card answers">
+            <section data-topic="Getting started">
+              <h2>Getting started</h2>
+              <details name="help" open>
+                <summary>How do I create a signature?</summary>
+                <p>Draw in the Zoom Pad or type your name, then preview and save your signature.</p>
+              </details>
+              <details name="help">
+                <summary>How do I upload my original signature?</summary>
+                <p>Choose <b>Upload signature</b> on the Home page and pick a photo or PDF that shows your own signature. Drag a box around just the signature. Ink Signature redraws it in fresh ink. Dark ink on plain white paper works best.</p>
+              </details>
+              <details name="help">
+                <summary>How do I save a signature?</summary>
+                <p>Press <b>Save Signature</b> under the preview. You’ll find it under <b>Saved</b> above your open PDF.</p>
+              </details>
+              <details name="help">
+                <summary>Can I sign on my phone?</summary>
+                <p>Yes. Open Ink Signature in your phone’s browser and sign with your finger. The tools above the PDF scroll sideways.</p>
+              </details>
+            </section>
+            <section data-topic="Signing a PDF">
+              <h2>Signing a PDF</h2>
+              <details name="help">
+                <summary>How do I sign a PDF?</summary>
+                <p>Choose <b>Upload PDF</b>, then draw straight on the page or add a signature. Drag the box to move a signature, pull a corner to resize it, then press <b>Place</b>.</p>
+              </details>
+              <details name="help">
+                <summary>How do I add the date or a check mark?</summary>
+                <p>Press <b>Date</b> or <b>✓</b> above the PDF, move it where it belongs, then press <b>Place</b>.</p>
+              </details>
+              <details name="help">
+                <summary>Can I change the ink?</summary>
+                <p>Yes. Pick black, blue or red ink, a ballpoint, gel or fountain pen, and a size.</p>
+              </details>
+              <details name="help">
+                <summary>How do I fix a mistake?</summary>
+                <p><b>Undo</b> takes back your last change. <b>Clear page</b> removes all the ink on that page, and Undo brings it back.</p>
+              </details>
+              <details name="help">
+                <summary>Why won’t my PDF open?</summary>
+                <p>It may be password-protected or locked against changes. Save an unlocked copy and upload that.</p>
+              </details>
+            </section>
+            <section data-topic="Saved signatures">
+              <h2>Saved signatures</h2>
+              <details name="help">
+                <summary>Where are my signatures kept?</summary>
+                <p>If you’re signed in when you save, they’re stored in your account. Otherwise, they stay in the browser you used.</p>
+              </details>
+              <details name="help">
+                <summary>How do I use a saved signature?</summary>
+                <p>Open your PDF, press <b>Saved</b> and choose the signature.</p>
+              </details>
+              <details name="help">
+                <summary>Can I move signatures to my account?</summary>
+                <p>Yes. Sign in, open a PDF and press <b>Saved</b>. If this browser has saved signatures, a button there moves them to your account.</p>
+              </details>
+              <details name="help">
+                <summary>How do I delete a saved signature?</summary>
+                <p>Press <b>Saved</b> above your open PDF, then <b>×</b> next to the signature.</p>
+              </details>
+            </section>
+            <section data-topic="Downloads and credits">
+              <h2>Downloads and credits</h2>
+              <details name="help">
+                <summary>How much does it cost?</summary>
+                <p>Your first PDF is free with a new account. After that, one credit is $1.99 and five credits are $5.99.</p>
+              </details>
+              <details name="help">
+                <summary>What does one credit cover?</summary>
+                <p>One credit downloads one PDF, regardless of pages or signatures. Opening, signing and previewing are free.</p>
+              </details>
+              <details name="help">
+                <summary>Can I download the same PDF again?</summary>
+                <p>Yes. Downloading the last PDF you paid for again is free, until you download a different one.</p>
+              </details>
+              <details name="help">
+                <summary>What’s the difference between Crisp Vector and Flattened?</summary>
+                <p><b>Crisp Vector PDF</b> keeps the original text selectable and the ink sharp. <b>Flattened PDF</b> turns each signed page into one picture.</p>
+              </details>
+              <details name="help">
+                <summary>Where are the credits I bought?</summary>
+                <p>They appear in place of <b>Sign in</b> at the top of the page, once the payment goes through.</p>
+              </details>
+            </section>
+            <section data-topic="Account and privacy">
+              <h2>Account and privacy</h2>
+              <details name="help">
+                <summary>Do I need an account?</summary>
+                <p>Only to download. You can open, sign and preview a PDF without one.</p>
+              </details>
+              <details name="help">
+                <summary>Are my documents uploaded?</summary>
+                <p>No. Your PDFs and signature photos are processed in your browser and are not uploaded.</p>
+              </details>
+              <details name="help">
+                <summary>I forgot my password. What do I do?</summary>
+                <p>Choose <b>Sign in</b>, then <b>Forgot password?</b> We’ll email you a link to choose a new one.</p>
+              </details>
+              <details name="help">
+                <summary>Will the recipient accept my signature?</summary>
+                <p>Digital signatures may not meet physical wet-ink requirements. Check with the recipient.</p>
+              </details>
+            </section>
+            <p id="help-none" role="status" hidden>No answers match your search. Try another word.</p>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="privacy" data-title="Privacy Policy" class="page legal" hidden>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#home">Home</a> <span aria-hidden="true">/</span> Privacy Policy</nav>
+        <h1>Privacy Policy</h1>
+        <p class="lead">How Ink Signature handles your information.</p>
+        <div class="card">
+          <h2>Your documents stay with you</h2>
+          <p>Your PDFs and signature photos are processed in your browser and are not uploaded.</p>
+          <h2>Downloads and billing</h2>
+          <p>A digital fingerprint is used to identify downloads for credit tracking.</p>
+          <h2>Saved signatures</h2>
+          <p>Signatures saved while signed in are stored in your account. Otherwise, they stay in your browser.</p>
+          <h2>Account information</h2>
+          <p>An email address is used to sign in and confirm your account.</p>
+        </div>
+      </section>
+
+      <section data-page="terms" data-title="Terms of Service" class="page legal" hidden>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#home">Home</a> <span aria-hidden="true">/</span> Terms of Service</nav>
+        <h1>Terms of Service</h1>
+        <p class="lead">The basics of using Ink Signature.</p>
+        <div class="card">
+          <h2>Your own signature</h2>
+          <p>Use only your own signature, on documents you are allowed to sign.</p>
+          <h2>Credits</h2>
+          <p>Your first PDF is free with a new account. After that, one credit downloads one PDF, regardless of pages or signatures.</p>
+          <h2>Payments</h2>
+          <p>Credits are one-time purchases, paid through Stripe. There is no subscription. See the <a href="#refunds">Refund Policy</a>.</p>
+          <h2>Acceptance by others</h2>
+          <p>Digital signatures may not meet physical wet-ink requirements. Check with the recipient.</p>
+        </div>
+      </section>
+
+      <section data-page="refunds" data-title="Refund Policy" class="page legal" hidden>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="#home">Home</a> <span aria-hidden="true">/</span> Refund Policy</nav>
+        <h1>Refund Policy</h1>
+        <p class="lead">When you can get your money back.</p>
+        <div class="card">
+          <!-- TODO before selling: replace "Support email coming soon" below. -->
+          <h2>Try it first</h2>
+          <p>Your first PDF is free with a new account. Opening, signing and previewing are always free, so you can check that Ink Signature works for you before you buy.</p>
+          <h2>Unused credits</h2>
+          <p>You can ask for a refund of unused credits within 14 days of buying them. If you used part of a 5-credit pack, we refund $1.20 for each unused credit. Refunded credits are removed from your account.</p>
+          <h2>Used credits</h2>
+          <p>A credit is used when you download a signed PDF. Used credits are not refundable, except as described below.</p>
+          <h2>If something goes wrong</h2>
+          <p>If a credit was used but you didn’t get a working PDF, or you were charged twice or by mistake, tell us within 30 days. We’ll return the credit or refund the payment.</p>
+          <h2>If a recipient doesn’t accept your signature</h2>
+          <p>Some recipients require ink on paper. Please check with them before downloading. We can’t refund a used credit because a recipient declined the document.</p>
+          <h2>How to ask</h2>
+          <p>Support email coming soon. Write from the address on your account, with the date of your purchase. Please don’t send your PDF. Approved refunds go back to your original payment method, usually within 5 to 10 business days.</p>
+          <h2>Your rights</h2>
+          <p>Nothing in this policy limits any refund rights you have under the law where you live.</p>
+        </div>
+      </section>
+
+      <section data-page="document" data-title="Your document" id="document" aria-label="Your document" hidden>
+        <div id="toolbar" role="toolbar" aria-label="Signing tools">
+          <label class="button">
+            Upload PDF
+            <input id="file" class="file" type="file" accept="application/pdf,.pdf" />
+          </label>
+
+          <div class="group">
+            <button id="prev" aria-label="Previous page" disabled>‹</button>
+            <select id="page" aria-label="Page" disabled><option>Page –</option></select>
+            <button id="next" aria-label="Next page" disabled>›</button>
+          </div>
+
+          <div class="group" role="radiogroup" aria-label="Ink color">
+            <input type="radio" name="color" value="#141619" aria-label="Black" title="Black" checked />
+            <input type="radio" name="color" value="#0c357a" aria-label="Blue" title="Blue" />
+            <input type="radio" name="color" value="#c01818" aria-label="Red" title="Red" />
+          </div>
+
+          <select id="nib" aria-label="Pen nib"></select>
+
+          <label class="group size">
+            Size
+            <input id="size" type="range" min="1" max="12" step="0.5" value="3" />
+          </label>
+
+          <div class="group">
+            <button id="signature-open">Add signature</button>
+            <button id="pad-open">Draw in Zoom Pad</button>
+            <button id="saved-open" popovertarget="saved-menu">Saved ▾</button>
+          </div>
+
+          <div class="group">
+            <button id="stamp-date" title="Add today's date in handwriting">Date</button>
+            <button id="stamp-check" aria-label="Check mark" title="Add a hand-drawn check mark">✓</button>
+          </div>
+
+          <div class="group">
+            <button id="undo" disabled>Undo</button>
+            <button id="clear" disabled>Clear page</button>
+          </div>
+
+          <div class="group">
+            <select id="export-mode" aria-label="Export type">
+              <option value="vector" title="Original text stays selectable and ink stays sharp">Crisp Vector PDF</option>
+              <option value="flat" title="Signed pages become one picture that can't be edited">Flattened PDF</option>
+            </select>
+            <button id="download" class="primary" disabled>Download signed PDF</button>
+          </div>
+        </div>
+
+        <div id="stage">
+          <div id="sheet" hidden>
+            <canvas id="pdf"></canvas>
+            <canvas id="ink" aria-label="Signing area"></canvas>
+            <div id="placement" tabindex="0" role="group" aria-label="Signature position. Arrow keys move it, Enter places it, Escape cancels." hidden>
+              <span data-corner="nw"></span>
+              <span data-corner="ne"></span>
+              <span data-corner="sw"></span>
+              <span data-corner="se"></span>
+              <div class="actions">
+                <button id="placement-cancel">Cancel</button>
+                <button id="placement-place" class="primary">Place</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <a href="#privacy">Privacy Policy</a>
+      <span aria-hidden="true">|</span>
+      <a href="#terms">Terms of Service</a>
+      <span aria-hidden="true">|</span>
+      <a href="#refunds">Refund Policy</a>
+    </footer>
 
     <div id="saved-menu" popover aria-label="Saved signatures"></div>
 
@@ -87,7 +353,8 @@
       </header>
       <div id="signature-tabs" class="tabs" role="radiogroup" aria-label="How to add it">
         <label><input type="radio" name="signature-tab" value="type" checked />Type a name</label>
-        <label><input type="radio" name="signature-tab" value="photo" />Upload Signature Photo</label>
+        <label><input type="radio" name="signature-tab" value="draw" />Draw by hand</label>
+        <label><input type="radio" name="signature-tab" value="photo" />From a photo or document</label>
       </div>
 
       <div id="type-tab">
@@ -98,15 +365,23 @@
       <div id="signature-styles" role="radiogroup" aria-label="Style"></div>
       </div>
 
+      <div id="draw-tab" hidden>
+        <button id="signature-draw">Open the Zoom Pad</button>
+      </div>
+
       <div id="photo-tab" hidden>
         <label class="button">
-          Choose or take a photo
-          <input id="photo-file" class="file" type="file" accept="image/jpeg,image/png,image/webp" />
+          Choose a photo or PDF
+          <input id="photo-file" class="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" />
         </label>
-        <p id="photo-error" role="alert" hidden>That image could not be opened. Use a JPG, PNG or WebP photo.</p>
+        <p id="photo-error" role="alert" hidden></p>
         <div id="photo-tools" hidden>
-          <p>Drag a box around just your signature.</p>
-          <canvas id="photo" aria-label="Photo. Drag to crop."></canvas>
+          <p>Drag a box around just your own signature.</p>
+          <div class="photo-view">
+            <select id="photo-page" aria-label="Page of the document"></select>
+            <button id="photo-zoom"></button>
+          </div>
+          <canvas id="photo" aria-label="Your photo or document. Drag to box the signature."></canvas>
           <label class="cleanup">
             Cleanup Sensitivity
             <input id="photo-cleanup" type="range" min="0" max="1" step="0.02" value="0.3" />

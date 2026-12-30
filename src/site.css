@@ -1,0 +1,223 @@
+/* The header, footer and pages around the signing tool. Sizes are in em, and the
+   text size follows the window, so each page keeps its proportions. */
+
+.site-header, .site-footer, .page { font-size: clamp(16px, 1.262vw, 20px); }
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 2.7em;
+  padding: 0.7em 2.6em 0.7em 3em;
+  background: #fff;
+  border-bottom: 1px solid #e3e8f5;
+}
+.logo { margin-right: auto; }
+.logo img { display: block; width: 14.7em; height: auto; }
+.site-header nav { display: flex; gap: 2.7em; }
+.site-header nav a, .site-footer a { color: inherit; text-decoration: none; }
+.site-header nav a { padding: 0.7em 0 0.3em; font-size: 1.15em; border-bottom: 0.2em solid transparent; }
+.site-header a:hover, .site-footer a:hover { color: var(--accent); }
+/* The legal pages sit under Home. */
+.site-header a[aria-current],
+body:has([data-page='privacy']:not([hidden]), [data-page='terms']:not([hidden]), [data-page='refunds']:not([hidden])) .site-header nav a[href='#home'] {
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.site-header .logo[aria-current] { border: 0; }
+
+.outline, #account-open { color: var(--accent); border: 2px solid var(--accent); font-weight: 600; }
+#account-open { min-height: max(44px, 2.75em); padding: 0 1.1em; font-size: 1em; }
+
+.site-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5em;
+  padding: 0.7em;
+  background: #ebf0fa;
+}
+.site-footer a { padding: 0.3em 0; border-bottom: 0.2em solid transparent; }
+.site-footer a[aria-current] { font-weight: 600; border-color: var(--accent); }
+.signing .site-footer { display: none; }
+
+/* ---------- Shared by the pages ---------- */
+
+.page { flex: 1; width: 100%; max-width: 67.5em; margin: 0 auto; padding: 2.3em 1.25em 1.9em; text-align: center; }
+.page h1, .page h2 { margin: 0; line-height: 1.15; letter-spacing: -0.02em; }
+.page h1 { font-size: 3.2em; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+.page h2 { font-size: 2em; font-weight: 700; }
+.page p { margin: 0; color: var(--quiet); }
+.page p a { color: var(--accent); }
+.page .lead { margin-top: 0.4em; font-size: 1.5em; line-height: 1.3; }
+.page .eyebrow { margin-bottom: 0.7em; font-size: 1.2em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.page .card { background: #fff; border: 1px solid #dbe2f3; border-radius: 1.4em; }
+.page .primary, .page .outline { min-height: 2.25em; padding: 0 1.8em; font-size: 1.35em; font-weight: 600; }
+
+/* ---------- Home ---------- */
+
+#notice { margin-bottom: 1.5em; padding: 0.8em 1.2em; border-radius: 0.6em; background: #e3ebff; color: inherit; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1em; max-width: 60.5em; margin: 2em auto 1.4em; }
+.choices .card { padding: 1.2em 1em 2.1em; box-shadow: 0 2px 6px #1b3a8a14; }
+.choices svg { display: block; width: 12.5em; margin: 0 auto 0.9em; fill: none; stroke: var(--navy); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.choices .fill { fill: var(--accent); }
+.choices .tint { fill: #e4e9f6; }
+.choices p { margin: 0.35em 0 1.1em; font-size: 1.22em; }
+.choices button { width: 12.5em; max-width: 100%; }
+.ready { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.8em 1.5em; margin-bottom: 0.8em; }
+.ready h2 { font-size: 1.65em; }
+.page .small { font-size: 1.1em; }
+
+/* ---------- Pricing ---------- */
+
+.pricing { padding-top: 3em; }
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2em; max-width: 63.6em; margin: 3.6em auto 1.6em; }
+.plans .card { position: relative; display: flex; flex-direction: column; padding: 1.7em 1.7em; border-width: 2px; }
+.plans p { font-size: 1.3em; line-height: 1.2; }
+.plans .price { margin: 0.12em 0; font-size: 4em; font-weight: 800; letter-spacing: -0.03em; color: inherit; }
+.plans .primary { width: 100%; padding: 0 0.5em; margin-top: auto; }
+.plans .price + p { padding-bottom: 1.4em; }
+.plans .best { border-color: var(--accent); }
+.plans .badge {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, 45%);
+  padding: 0.35em 1.1em;
+  border-radius: 2em;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.15em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.plans ~ p { margin-top: 0.6em; font-size: 1.35em; }
+.plans ~ p strong { font-size: 1.1em; color: var(--navy); }
+
+/* ---------- Help ---------- */
+
+.search { position: relative; max-width: 39.3em; margin: 1.6em auto 2em; }
+.search svg { position: absolute; left: 1.4em; top: 50%; width: 1.6em; transform: translateY(-50%); }
+.search input {
+  width: 100%;
+  min-height: 2.4em;
+  padding: 0 1em 0 3.1em;
+  font: inherit;
+  font-size: 1.33em;
+  color: inherit;
+  background: #fff;
+  border: 1.5px solid #565b80;
+  border-radius: 0.5em;
+}
+.search input::placeholder { color: var(--quiet); opacity: 1; }
+.search svg, #help-topics svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.help-columns { display: grid; grid-template-columns: minmax(16em, 21.5em) 1fr; gap: 1.3em; align-items: start; text-align: left; }
+.help-columns .card { padding: 1.2em 0.7em; border-color: #b9c3de; border-radius: 0.7em; }
+#help-topics button {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  gap: 1em;
+  width: 100%;
+  min-height: 2.8em;
+  padding: 0 1.4em;
+  font-size: 1.2em;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+  border: 0;
+  border-radius: 0.3em;
+}
+#help-topics button + button::before { content: ''; position: absolute; top: 0; left: 0.5em; right: 0.5em; border-top: 1px solid #b9c3de; }
+#help-topics svg { flex: none; width: 1.45em; }
+#help-topics [aria-pressed='true'] { font-weight: 600; background: #e3e9fc; box-shadow: inset 0.3em 0 var(--accent); }
+#help-topics [aria-pressed='true'] svg { color: var(--accent); }
+#help-topics [aria-pressed='true']::before, #help-topics [aria-pressed='true'] + button::before { display: none; }
+
+.answers { min-height: 21em; }
+.answers section:not([hidden]) ~ section { margin-top: 1.5em; }
+.answers h2 { margin: 0.1em 0.3em 0.45em; }
+.answers details { border-bottom: 1px solid #b9c3de; }
+.answers summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  min-height: 44px;
+  padding: 0.5em 0.9em 0.5em 0.6em;
+  font-size: 1.25em;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.answers summary::-webkit-details-marker { display: none; }
+.answers summary::after {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+.answers details[open] { margin-bottom: 0.7em; border: 1px solid #8f9fd0; border-radius: 0.6em; overflow: hidden; }
+.answers details[open] summary { padding-left: 0.9em; background: #e8eefd; }
+.answers details[open] summary::after { color: var(--accent); transform: translateY(25%) rotate(225deg); }
+.answers details p { padding: 0.8em 1.05em 1em; font-size: 1.07em; }
+.answers summary:focus-visible { outline-offset: -2px; }
+#help-none { padding: 1em; font-size: 1.15em; }
+
+/* ---------- Privacy and terms ---------- */
+
+.legal { max-width: 57em; padding-top: 1.9em; text-align: left; }
+.crumbs { margin-bottom: 1em; font-size: 1.1em; }
+.crumbs a { color: var(--accent); text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs span { margin: 0 0.3em; color: var(--quiet); }
+.legal .lead { font-size: 1.45em; }
+.legal .card { margin-top: 1.6em; padding: 1.4em 2em 1.6em; border: 2px dashed var(--accent); border-radius: 1em; }
+.legal .card h2 { font-size: 1.8em; }
+.legal .card p { margin-top: 0.4em; font-size: 1.13em; }
+.legal .card p + h2 { margin-top: 0.85em; padding-top: 0.55em; border-top: 2px solid #ccd5ea; }
+
+/* ---------- While signing ---------- */
+
+.signing .site-header { padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+
+/* ---------- Phones and small windows ---------- */
+
+@media (max-width: 900px) {
+  .site-header { gap: 0 1.5em; padding: 0.7em 1.25em; }
+  .site-header nav { gap: 1.5em; }
+  .page { padding-top: 1.8em; }
+  .plans .card { padding: 1.4em 1em; }
+  .page h1 { font-size: 2.6em; }
+  .page .lead { font-size: 1.25em; }
+  .help-columns { grid-template-columns: 1fr; }
+  .answers { min-height: 0; }
+}
+@media (max-width: 700px) {
+  .site-header { flex-wrap: wrap; }
+  .site-footer { gap: 0.6em; padding: 0.7em 0.4em; font-size: 13px; white-space: nowrap; }
+  .logo img { width: 11.5em; }
+  .site-header nav { order: 1; width: 100%; }
+  .site-header nav a { padding: 0.75em 0 0.35em; font-size: 1em; }
+  /* Room for the document matters more; the logo still leads Home. */
+  .signing .site-header nav { display: none; }
+  .page h1 { font-size: 2.15em; }
+  .page h2 { font-size: 1.5em; }
+  .page .eyebrow { font-size: 0.85em; }
+  .choices, .plans { grid-template-columns: 1fr; }
+  .choices { margin-top: 1.5em; }
+  .plans { margin-top: 2em; }
+  .plans .best { margin-top: 0.8em; }
+  .plans ~ p { font-size: 1.1em; }
+  .choices p, .plans p { font-size: 1.1em; }
+  .plans .price { font-size: 3em; }
+  .page .primary, .page .outline { font-size: 1.15em; min-height: 44px; }
+  .search input, #help-topics button { font-size: 1.1em; }
+  .answers summary { font-size: 1.1em; }
+  .answers details p, .legal .card p { font-size: 1.05em; }
+  .legal .card { padding: 1.2em; }
+  .legal .card h2 { font-size: 1.35em; }
+}

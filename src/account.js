@@ -145,9 +145,12 @@ export function setUpAccount({ showMessage }) {
 
   // ---------- Buying credits ----------
 
-  $('buy').addEventListener('click', async (event) => {
+  $('buy').addEventListener('click', (event) => {
     const choice = event.target.closest('button')?.value;
-    if (!choice) return;
+    if (choice) buy(choice);
+  });
+
+  async function buy(choice) {
     // Payment opens in its own tab, so the document and its ink stay open here.
     // The tab has to open during the click, or the browser blocks it.
     const tab = window.open('', '_blank');
@@ -165,7 +168,7 @@ export function setUpAccount({ showMessage }) {
       tab.close();
       note(error.status === 503 ? 'Buying credits is not available right now.' : error.message);
     }
-  });
+  }
 
   let watching = false;
   async function watchForPayment() {
@@ -193,6 +196,24 @@ export function setUpAccount({ showMessage }) {
   } else refresh().catch((error) => console.error(error));
 
   return {
+    /** Offers a new account, or shows the one already signed in. */
+    create() {
+      if (!getSession()) form = 'create';
+      open();
+    },
+
+    /** Buys 'single' or 'pack5' from the pricing page, signing in first if needed. */
+    async buy(choice) {
+      if (getSession()) {
+        open();
+        buy(choice);
+        return;
+      }
+      await open('Sign in or create an account to buy credits.');
+      // The payment tab can only open from a click, so the choice is offered again here.
+      if (getSession()) open('You’re signed in. Choose how many credits to buy.');
+    },
+
     /** Makes sure someone is signed in, asking if needed. */
     async signedIn() {
       if (!getSession()) await open('Sign in to download. Your first signed PDF is free.');

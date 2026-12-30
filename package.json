@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "perfect-freehand": "^1.2.3"

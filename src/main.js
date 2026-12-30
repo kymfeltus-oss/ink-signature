@@ -1,18 +1,15 @@
-import * as pdfjs from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PDFDocument } from 'pdf-lib';
 import { credits, setUpAccount } from './account.js';
 import { sha256 } from './api.js';
 import { drawStroke, NIBS } from './ink.js';
 import { buildSignedPdf } from './export.js';
 import { createPlacement } from './placement.js';
+import { openPdf } from './pdf.js';
 import { createPen } from './pen.js';
 import { setUpSignatures } from './signature.js';
 import { setUpSignPad } from './signPad.js';
+import { setUpSite } from './site.js';
 import { checkmark, handwrittenDate } from './stamps.js';
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-const asset = (dir) => new URL(`pdfjs/${dir}/`, document.baseURI).href;
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -57,14 +54,7 @@ async function openFile(file) {
     bytes = new Uint8Array(await file.arrayBuffer());
     // Check now that the file can be saved later, before anyone signs it.
     await PDFDocument.load(bytes);
-    nextPdf = await pdfjs.getDocument({
-      data: bytes.slice(), // pdf.js takes ownership of its buffer
-      cMapUrl: asset('cmaps'),
-      cMapPacked: true,
-      standardFontDataUrl: asset('standard_fonts'),
-      wasmUrl: asset('wasm'),
-      iccUrl: asset('iccs'),
-    }).promise;
+    nextPdf = await openPdf(bytes);
   } catch (error) {
     console.error(error);
     showMessage(
@@ -85,7 +75,7 @@ async function openFile(file) {
   $('page').replaceChildren(
     ...Array.from({ length: pdf.numPages }, (_, i) => new Option(`Page ${i + 1} of ${pdf.numPages}`, i + 1)),
   );
-  $('empty').hidden = true;
+  site.showDocument();
   await showPage(1);
 }
 
@@ -151,7 +141,7 @@ let resizeTimer;
 new ResizeObserver(() => {
   stage.style.setProperty('--toolbar-space', `${$('toolbar').offsetHeight + 32}px`);
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => pdf && renderPage(), 150);
+  resizeTimer = setTimeout(() => pdf && stage.clientWidth && renderPage(), 150);
 }).observe(stage);
 
 // ---------- Ink ----------
@@ -221,6 +211,8 @@ const canPlace = () => Boolean(viewport);
 
 $('nib').append(...Object.entries(NIBS).map(([id, { label }]) => new Option(label, id, id === 'gel', id === 'gel')));
 
+const site = setUpSite({ hasDocument: () => Boolean(pdf) });
+
 const placement = createPlacement({
   sheet,
   stage,
@@ -234,16 +226,23 @@ const placement = createPlacement({
   onPlace: (strokes) => setStrokes([...currentInk().strokes, ...strokes]),
 });
 
-setUpSignatures({
+/** Starts placing a signature, from whichever page it was made on. */
+function useSignature(signature) {
+  site.showDocument();
+  placement.start(signature);
+}
+
+const signPad = setUpSignPad({ getInk, canPlace, onUse: useSignature, showMessage });
+
+const signatures = setUpSignatures({
   getInk,
   setColor: (color) => (document.querySelector(`input[name="color"][value="${color}"]`).checked = true),
   setNib: (nib) => ($('nib').value = nib),
-  onUse: placement.start,
+  onUse: useSignature,
+  draw: signPad.open,
   canPlace,
   showMessage,
 });
-
-setUpSignPad({ getInk, canPlace, onUse: placement.start, showMessage });
 
 const stamp = (make) => () => {
   if (canPlace()) placement.start(make());
@@ -353,11 +352,22 @@ $('download').addEventListener('click', download);
 // Color, nib and size also apply to a signature that is still being positioned.
 $('toolbar').addEventListener('input', () => placement.isActive() && placement.update());
 
+// ---------- Buttons on the other pages ----------
+
+$('home-create').addEventListener('click', () => signatures.open('type'));
+$('home-upload').addEventListener('click', () => signatures.open('photo'));
+$('home-pdf').addEventListener('click', () => $('file').click());
+$('plan-free').addEventListener('click', account.create);
+for (const button of document.querySelectorAll('[data-buy]')) {
+  button.addEventListener('click', () => account.buy(button.dataset.buy));
+}
+
 // The payment page comes back to this address in its own tab.
 const payment = new URLSearchParams(location.search).get('checkout');
 if (payment) {
   history.replaceState(null, '', location.pathname);
-  $('empty').textContent = `${payment === 'success' ? 'Thank you! Your payment went through.' : 'The payment was cancelled and nothing was charged.'} You can close this tab and go back to your document.`;
+  $('notice').hidden = false;
+  $('notice').textContent = `${payment === 'success' ? 'Thank you! Your payment went through.' : 'The payment was cancelled and nothing was charged.'} You can close this tab and go back to your document.`;
 }
 
 addEventListener('beforeunload', (event) => {

@@ -13,6 +13,7 @@ export function setUpSignPad({ getInk, canPlace, onUse, showMessage }) {
   const ctx = canvas.getContext('2d');
   const button = (id) => document.getElementById(id);
   let strokes = [];
+  let onDone = onUse;
   let framePending = false;
 
   const pen = createPen({
@@ -50,16 +51,24 @@ export function setUpSignPad({ getInk, canPlace, onUse, showMessage }) {
     drawSoon();
   }).observe(canvas);
 
-  button('pad-open').addEventListener('click', () => {
-    if (!canPlace()) return showMessage('Upload a PDF first, then sign in the zoom pad.');
+  /** Opens an empty pad. onDone(signature) is called unless it's closed without finishing. */
+  function open(whenDone) {
+    onDone = whenDone;
     change([]);
     dialog.showModal();
+  }
+
+  button('pad-open').addEventListener('click', () => {
+    if (!canPlace()) return showMessage('Upload a PDF first, then sign in the zoom pad.');
+    open(onUse);
   });
   button('pad-undo').addEventListener('click', () => change(strokes.slice(0, -1)));
   button('pad-clear').addEventListener('click', () => change([]));
   button('pad-close').addEventListener('click', () => dialog.close());
   button('pad-done').addEventListener('click', () => {
     dialog.close();
-    onUse(signatureFromStrokes(strokes));
+    onDone(signatureFromStrokes(strokes));
   });
+
+  return { open };
 }

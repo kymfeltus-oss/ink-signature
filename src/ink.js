@@ -1,7 +1,7 @@
 import { getStrokeOutlinePoints } from 'perfect-freehand';
 
 // A stroke is { points: [x, y, pressure, time][], color, size, nib, simulate }, or
-// { outline: polygons, color } for a signature traced from a photo.
+// { outline: polygons, color } for a signature saved as traced shapes.
 // Coordinates and size are in page units (the page at 100%), so ink stays put
 // at any zoom and maps exactly onto the PDF.
 //

@@ -1,13 +1,14 @@
 import { canSign, fitToBox, generateSignature, STYLES, transformStrokes } from './generator.js';
 import { drawStroke } from './ink.js';
 import { getSession, request } from './api.js';
-import { inkFromPhoto, readPhoto } from './photoSignature.js';
+import { readSignature, readSource } from './photoSignature.js';
+import { writeSignature } from './redraw.js';
 
 // The "Add signature" dialog and the "Saved" menu.
 //
 // A signature is { width, height } plus either `strokes` (pen points, with
-// `simulate` flags if drawn by hand) or `outline` (traced from a photo). It takes
-// the ink color, nib and size chosen when it's placed.
+// `simulate` flags if drawn by hand) or `outline` (traced shapes, saved by an earlier
+// version). It takes the ink color, nib and size chosen when it's placed.
 
 const STORAGE_KEY = 'ink-signature.saved';
 // Signatures are smaller than most writing on the page, so they need a finer line.
@@ -18,9 +19,9 @@ const $ = (id) => document.getElementById(id);
 /**
  * getInk() returns { color, size, nib }; setColor and setNib change the toolbar.
  * onUse(signature) starts placing one on the page. canPlace() tells whether a PDF
- * is open, and showMessage(text) reports problems.
+ * is open, draw(onDone) opens the Zoom Pad, and showMessage(text) reports problems.
  */
-export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, showMessage }) {
+export function setUpSignatures({ getInk, setColor, setNib, onUse, draw, canPlace, showMessage }) {
   const dialog = $('signature-dialog');
   const nameInput = $('signature-name');
   let tab = 'type';
@@ -48,67 +49,113 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, sho
   }
 
   function hint() {
-    if (tab === 'photo') return photo ? 'No ink found. Try less cleanup or a closer crop.' : 'Choose a photo of your signature on plain paper.';
+    if (tab === 'draw') return 'Your drawn signature will appear here.';
+    if (tab === 'photo') {
+      if (!photo) return 'Choose a photo of your signature, or a PDF you signed.';
+      return crop ? 'No ink found. Try less cleanup or a closer box.' : 'Drag a box around your signature.';
+    }
     return nameInput.value.trim() ? 'Use letters A to Z (accents are left out).' : 'Type a name to see a signature.';
   }
 
   function refresh() {
     if (tab === 'type') regenerate();
-    else extract();
+    else if (tab === 'photo') extract();
+    else {
+      signature = null;
+      isSaved = false;
+      showSignature();
+    }
   }
 
   function showSignature() {
     $('signature-hint').hidden = Boolean(signature);
     $('signature-hint').textContent = hint();
     paint($('signature-preview'), signature, getInk());
+    $('signature-again').hidden = tab === 'draw'; // a drawing has no other versions
     $('signature-again').disabled = !signature;
+    $('signature-draw').textContent = signature ? 'Draw it again' : 'Open the Zoom Pad';
     $('signature-save').disabled = !signature || isSaved;
     $('signature-save').textContent = isSaved ? 'Saved' : 'Save Signature';
     $('signature-use').disabled = !signature || !canPlace();
     $('signature-use').title = canPlace() ? '' : 'Upload a PDF first';
   }
 
-  $('signature-open').addEventListener('click', () => {
+  function open() {
     const { color } = getInk();
     for (const radio of dialog.querySelectorAll('input[name="signature-color"]')) radio.checked = radio.value === color;
     dialog.showModal();
     if (signature) showSignature();
     else refresh();
     if (tab === 'type') nameInput.focus();
-  });
+  }
+
+  $('signature-open').addEventListener('click', open);
   nameInput.addEventListener('input', regenerate);
   $('signature-styles').addEventListener('change', regenerate);
-  $('signature-again').addEventListener('click', regenerate);
+  $('signature-again').addEventListener('click', () => (tab === 'type' ? regenerate() : rewrite()));
   $('signature-colors').addEventListener('change', (event) => {
     setColor(event.target.value);
     showSignature();
   });
-  $('signature-tabs').addEventListener('change', (event) => {
-    tab = event.target.value;
-    $('type-tab').hidden = $('signature-again').hidden = tab !== 'type';
-    $('photo-tab').hidden = tab !== 'photo';
+  $('signature-tabs').addEventListener('change', (event) => switchTab(event.target.value));
+
+  function switchTab(next) {
+    tab = next;
+    for (const name of ['type', 'draw', 'photo']) $(`${name}-tab`).hidden = tab !== name;
+    for (const radio of dialog.querySelectorAll('input[name="signature-tab"]')) radio.checked = radio.value === tab;
     refresh();
+  }
+
+  $('signature-draw').addEventListener('click', () => {
+    draw((drawn) => {
+      signature = drawn;
+      isSaved = false;
+      showSignature();
+    });
   });
 
   // ---------- Photo ----------
 
-  let photo = null;
-  let crop = null; // fractions of the photo
+  const WHOLE = { x: 0, y: 0, width: 1, height: 1 };
+  let source = null; // the open photo or document
+  let photo = null; // the page being shown, as a picture
+  let crop = null; // the box, in fractions of the photo; null until drawn on a document
+  let view = WHOLE; // the part of the photo on screen
+  let paths = null; // the pen's path, read from the box
   let cropStart = null;
   const photoCanvas = $('photo');
 
   function extract() {
-    signature = photo ? inkFromPhoto(photo, crop, Number($('photo-cleanup').value)) : null;
+    paths = photo && crop ? readSignature(photo, crop, Number($('photo-cleanup').value)) : null;
+    rewrite();
+  }
+
+  /** Writes the uploaded signature again, a little differently each time. */
+  function rewrite() {
+    signature = paths && writeSignature(paths);
     isSaved = false;
     showSignature();
   }
 
+  const samePart = (a, b) => ['x', 'y', 'width', 'height'].every((side) => a[side] === b[side]);
+
   function drawPhoto() {
+    const [w, h] = [view.width * photo.width, view.height * photo.height];
+    const scale = Math.min(photo.width / w, 1180 / w, 1400 / h);
+    const width = (photoCanvas.width = Math.round(w * scale));
+    const height = (photoCanvas.height = Math.round(h * scale));
     const ctx = photoCanvas.getContext('2d');
-    const { width, height } = photoCanvas;
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(photo, 0, 0, width, height);
-    const box = [crop.x * width, crop.y * height, crop.width * width, crop.height * height];
+    ctx.drawImage(photo, view.x * photo.width, view.y * photo.height, w, h, 0, 0, width, height);
+    const zoomed = view !== WHOLE;
+    $('photo-zoom').textContent = zoomed ? 'Show everything' : 'Zoom in on the box';
+    $('photo-zoom').disabled = !zoomed && (!crop || samePart(crop, WHOLE));
+    if (!crop) return;
+    const box = [
+      ((crop.x - view.x) / view.width) * width,
+      ((crop.y - view.y) / view.height) * height,
+      (crop.width / view.width) * width,
+      (crop.height / view.height) * height,
+    ];
     ctx.fillStyle = '#1d212999';
     ctx.beginPath();
     ctx.rect(0, 0, width, height);
@@ -123,29 +170,85 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, sho
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
+    const load = ++loading;
+    let next, page;
     try {
-      const next = await readPhoto(file);
-      photo?.close();
-      photo = next;
-    } catch {
-      $('photo-error').hidden = false;
+      next = await readSource(file);
+      page = await next.getPage(1);
+    } catch (error) {
+      console.error(error);
+      next?.close();
+      if (load === loading) {
+        showPhotoError(
+          error.name === 'PasswordException'
+            ? 'This PDF is password-protected. Save an unlocked copy and choose that.'
+            : 'That file could not be opened. Use a PDF, JPG, PNG or WebP. Save Word documents as PDF first.',
+        );
+      }
       return;
     }
-    $('photo-error').hidden = true;
-    crop = { x: 0, y: 0, width: 1, height: 1 };
-    const scale = Math.min(1, 1180 / photo.width, 700 / photo.height);
-    photoCanvas.width = Math.round(photo.width * scale);
-    photoCanvas.height = Math.round(photo.height * scale);
+    if (load !== loading) return next.close(); // another file was chosen meanwhile
+    source?.close();
+    source = next;
+    $('photo-page').hidden = source.pages < 2;
+    $('photo-page').replaceChildren(
+      ...Array.from({ length: source.pages }, (_, i) => new Option(`Page ${i + 1} of ${source.pages}`, i + 1)),
+    );
+    showPage(page);
+  });
+
+  let loading = 0; // counts loads, so only the latest one is shown
+
+  function showPhotoError(message) {
+    $('photo-error').textContent = message;
+    $('photo-error').hidden = !message;
+  }
+
+  function showPage(page) {
+    showPhotoError('');
+    photo = page;
+    // A photo is usually just the signature; a document page never is.
+    crop = source.isDocument ? null : WHOLE;
+    view = WHOLE;
     $('photo-tools').hidden = false;
     drawPhoto();
     extract();
+  }
+
+  $('photo-page').addEventListener('change', async (event) => {
+    const load = ++loading;
+    try {
+      const page = await source.getPage(Number(event.target.value));
+      if (load === loading) showPage(page);
+    } catch (error) {
+      console.error(error);
+      if (load === loading) showPhotoError('That page could not be shown.');
+    }
+  });
+
+  $('photo-zoom').addEventListener('click', () => {
+    if (view === WHOLE) {
+      // Some room around the box, so it can still be made larger.
+      const [mx, my] = [crop.width * 0.15, crop.height * 0.15];
+      const [x, y] = [Math.max(0, crop.x - mx), Math.max(0, crop.y - my)];
+      view = {
+        x,
+        y,
+        width: Math.min(1, crop.x + crop.width + mx) - x,
+        height: Math.min(1, crop.y + crop.height + my) - y,
+      };
+    } else view = WHOLE;
+    drawPhoto();
   });
   $('photo-cleanup').addEventListener('input', extract);
 
   const photoPoint = (event) => {
     const rect = photoCanvas.getBoundingClientRect();
     const clamp = (n) => Math.max(0, Math.min(1, n));
-    return [clamp((event.clientX - rect.left) / rect.width), clamp((event.clientY - rect.top) / rect.height)];
+    return [
+      view.x + clamp((event.clientX - rect.left) / rect.width) * view.width,
+      view.y + clamp((event.clientY - rect.top) / rect.height) * view.height,
+    ];
   };
   photoCanvas.addEventListener('pointerdown', (event) => {
     if (cropStart || event.button !== 0) return;
@@ -162,7 +265,8 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, sho
   const endCrop = (event) => {
     if (cropStart?.id !== event.pointerId) return;
     // A tap or a sliver isn't a crop.
-    if (event.type === 'pointercancel' || crop.width < 0.02 || crop.height < 0.02) crop = cropStart.before;
+    const tooSmall = crop && (crop.width < view.width * 0.02 || crop.height < view.height * 0.01);
+    if (event.type === 'pointercancel' || tooSmall) crop = cropStart.before;
     cropStart = null;
     drawPhoto();
     extract();
@@ -179,7 +283,7 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, sho
     signature = null; // used once: the next visit starts with a new one
   });
   $('signature-save').addEventListener('click', async () => {
-    const name = tab === 'type' ? nameInput.value.trim() : 'Photo signature';
+    const name = { type: nameInput.value.trim(), draw: 'Drawn signature', photo: 'Uploaded signature' }[tab];
     const entry = { ...signature, id: crypto.randomUUID(), name, nib: getInk().nib };
     for (const part of ['strokes', 'outline']) {
       entry[part] &&= entry[part].map((points) => points.map((p) => p.map((n) => Math.round(n * 100) / 100)));
@@ -316,6 +420,14 @@ export function setUpSignatures({ getInk, setColor, setNib, onUse, canPlace, sho
     $('saved-menu').style.top = `${button.bottom + 8}px`;
     $('saved-menu').style.left = `${Math.max(12, Math.min(button.left, innerWidth - 332))}px`;
   });
+
+  return {
+    /** Opens the dialog on 'type', 'draw' or 'photo'. */
+    open(next) {
+      if (tab !== next) switchTab(next);
+      open();
+    },
+  };
 }
 
 /** Draws a signature centered on a canvas, in the real ink. */
